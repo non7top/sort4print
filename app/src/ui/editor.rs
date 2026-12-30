@@ -3,7 +3,7 @@
 //! The whole photo stays visible and the area outside the cut-out is dimmed,
 //! which is the standard way to frame a crop. The view is fitted to the *union*
 //! of the photo and the crop window rather than to the photo alone, so a window
-//! reaching past the edge stays on screen instead of disappearing — that window
+//! reaching past the edge stays on screen instead of disappearing - that window
 //! is a legitimate framing choice here, and it previews the printed border.
 //!
 //! Two zooms live here and are deliberately kept apart. The wheel resizes the
@@ -17,6 +17,7 @@ use sort4print_core::cropbox::{Constraints, CropBox, Handle};
 use sort4print_core::stamp::{self, StampStyle};
 
 use crate::app::{DragState, Sort4Print};
+use crate::ui::theme::{self, Tone};
 use crate::ui::{ACCENT, OK_GREEN};
 
 /// Grab radius for the handles, in screen pixels.
@@ -30,7 +31,7 @@ const MAX_VIEW_ZOOM: f32 = 12.0;
 ///
 /// Fixed on purpose. Rendering the caption at the crop's on-screen size meant
 /// re-running the whole glyph raster and its distance transform every few
-/// pixels of a drag, on the UI thread — which is exactly what made dragging
+/// pixels of a drag, on the UI thread - which is exactly what made dragging
 /// feel like it was fighting back. At a fixed size the raster is produced once
 /// per caption and simply stretched, which no one can tell apart in a preview.
 const CAPTION_RASTER_SHORT_SIDE: f32 = 460.0;
@@ -63,10 +64,16 @@ fn empty_state(ui: &mut egui::Ui) {
 
 fn controls(app: &mut Sort4Print, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        if ui.button("◀").on_hover_text("Previous (←)").clicked() {
+        if theme::button(ui, "◀", Tone::Neutral)
+            .on_hover_text("Previous (←)")
+            .clicked()
+        {
             app.step(-1);
         }
-        if ui.button("▶").on_hover_text("Next (→)").clicked() {
+        if theme::button(ui, "▶", Tone::Neutral)
+            .on_hover_text("Next (→)")
+            .clicked()
+        {
             app.step(1);
         }
 
@@ -82,8 +89,7 @@ fn controls(app: &mut Sort4Print, ui: &mut egui::Ui) {
         }
 
         ui.separator();
-        if ui
-            .button("Reset crop")
+        if theme::button(ui, "Reset crop", Tone::Neutral)
             .on_hover_text("Back to the largest centred window that fits")
             .clicked()
         {
@@ -91,10 +97,13 @@ fn controls(app: &mut Sort4Print, ui: &mut egui::Ui) {
         }
 
         if app.view_zoom > 1.001 {
-            if ui
-                .button(format!("Fit ({:.0}%)", app.view_zoom * 100.0))
-                .on_hover_text("Back to showing the whole photo")
-                .clicked()
+            if theme::button(
+                ui,
+                &format!("Fit ({:.0}%)", app.view_zoom * 100.0),
+                Tone::Caution,
+            )
+            .on_hover_text("Back to showing the whole photo")
+            .clicked()
             {
                 app.reset_view();
             }
@@ -287,7 +296,7 @@ fn canvas(app: &mut Sort4Print, ui: &mut egui::Ui) {
     painter.rect_filled(area, 0.0, surround_colour(ui, picked));
 
     // The window may extend past the photo; that area prints as background.
-    // This one is *not* tinted by the pick state — it is a preview of the actual
+    // This one is *not* tinted by the pick state - it is a preview of the actual
     // printed border, and showing it as anything other than its real colour
     // would be a lie about the output.
     let background = app.config.background;
@@ -325,7 +334,7 @@ fn canvas(app: &mut Sort4Print, ui: &mut egui::Ui) {
     let (_, _, out_w, out_h) = crop.to_pixel_rect();
     let mut lines = vec![format!("{out_w} × {out_h} px")];
     if crop.overflows(full_w, full_h) {
-        lines.push("window past the photo — the rest prints as background".into());
+        lines.push("window past the photo - the rest prints as background".into());
     }
     if app.view_zoom > 1.001 {
         lines.push(format!("view {:.0}%", app.view_zoom * 100.0));
@@ -427,10 +436,11 @@ fn view_zoom(
 /// What fills the space around the photo. Green says "this one is going to be
 /// printed"; anything else is the ordinary dark surround.
 fn surround_colour(ui: &egui::Ui, picked: bool) -> egui::Color32 {
+    let _ = ui;
     if picked {
-        crate::ui::CANVAS_SURROUND_PICKED
+        crate::ui::theme::CANVAS_SURROUND_PICKED
     } else {
-        ui.visuals().extreme_bg_color
+        crate::ui::theme::CANVAS
     }
 }
 

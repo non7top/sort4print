@@ -11,11 +11,11 @@ One Windows `.exe`. No installer, no runtime to install, no network access.
   unmistakable: the space around it turns green, the crop window turns green, and
   it is labelled in words as well as colour. The switch in the toolbar makes
   Next/Previous walk **all** photos, only the **selected** ones, or only the
-  **unselected** ones — that last is the second pass, once the obvious keepers
+  **unselected** ones - that last is the second pass, once the obvious keepers
   are done and only the undecided ones are worth looking at.
 - **Crop.** The cut-out window starts as the largest centred window of your
   print proportion that fits the photo. Drag to move it, drag a handle to
-  resize it — the proportions stay locked — and scroll to zoom. Edges and the
+  resize it - the proportions stay locked - and scroll to zoom. Edges and the
   centre lines are magnetic, so a flush edge or an exact fit lands by hand; the
   centre pulls twice as far as an edge and wins when both are in reach, since
   dead centre is the framing most often wanted and the most obvious when it is
@@ -29,7 +29,7 @@ One Windows `.exe`. No installer, no runtime to install, no network access.
   built into the exe, so it works with no network; both can be overridden per
   photo or for the whole folder.
 - **Flag instead of the country's name.** The country's flag can be drawn beside
-  the caption, on either side, at the height of the whole thing — two lines of
+  the caption, on either side, at the height of the whole thing - two lines of
   words give a flag two lines tall.
 - **Notes stay put.** Ticks, crop windows, place overrides and descriptions are
   written to `sort4print-notes.ini` in the folder of photos, so closing the
@@ -54,14 +54,14 @@ photo's, since a few cameras pad theirs and a stretched thumbnail is worse than 
 slow one.
 
 **Decoded images are kept on disk.** Upright, already shrunk, as small JPEGs in
-the per-user cache directory — a fraction of the size of the original and a
+the per-user cache directory - a fraction of the size of the original and a
 fraction of the time to decode. The key includes the photo's size and
 modification time, so an edited photo simply gets a new key and a stale entry can
 never be served. A budget is enforced by discarding least recently used entries.
 Everything in there is derived: deleting the directory costs time, never work.
 
 **Previews always beat thumbnails to the workers.** They are held in separate
-queues, and the thumbnail backlog is capped — scrolling a long list would
+queues, and the thumbnail backlog is capped - scrolling a long list would
 otherwise queue thousands of jobs and leave the photo you are actually looking at
 waiting behind them. Rows still on screen ask again next frame, so dropping the
 oldest request costs nothing.
@@ -82,7 +82,7 @@ progress, and can be stopped.
 | drag | move the crop window |
 | drag a handle | resize it, proportions locked |
 | scroll | zoom the crop window |
-| `Ctrl`+scroll | zoom the view, to look closely — changes nothing exported |
+| `Ctrl`+scroll | zoom the view, to look closely - changes nothing exported |
 | middle-drag | pan the view |
 
 ## Building
@@ -90,7 +90,7 @@ progress, and can be stopped.
 **CI builds the exe.** Every pull request runs the core test suite on Linux,
 runs it again on Windows, builds the release binary there, and posts a comment
 on the PR with a download link to the artifact. That is the intended way to get
-a build — no local Rust toolchain required.
+a build - no local Rust toolchain required.
 
 A disposable container is available for local work, needing nothing on the host
 but Docker. It runs as your own uid/gid, so anything it writes into the working
@@ -98,12 +98,13 @@ directory belongs to you, and it leaves nothing behind except named cache
 volumes.
 
 ```sh
-./x test          # core test suite, native Linux
-./x check         # type-check the whole workspace against the Windows target
-./x build         # cross-compile a release build -> dist/sort4print.exe
+make test         # core test suite, native Linux
+make check        # type-check the whole workspace against the Windows target
+make build        # cross-compile a release build -> dist/sort4print.exe
+make help         # everything else: lint, fmt, pack-cities, shell, destroy
 ```
 
-`./x <anything else>` runs that command inside the container. Be warned that the
+`./x <anything else>` runs that command inside the same container. Be warned that the
 first `check` or `build` compiles the whole dependency tree for Windows, which
 is a long, CPU-hungry job; the test suite is far cheaper and covers everything
 except the widget code.
@@ -134,20 +135,20 @@ make pack-flags
 
 Two files, because two different things are being remembered.
 
-**Your settings** — print size, caption text and font, date format, output
-folder, prefetch — go in `sort4print.ini` with the program. They belong to you,
+**Your settings** - print size, caption text and font, date format, output
+folder, prefetch - go in `sort4print.ini` with the program. They belong to you,
 not to any particular batch of photos.
 
-**Your decisions about these photos** — which are ticked, how each is cropped,
-place overrides, descriptions, and which photo you were looking at — go in
+**Your decisions about these photos** - which are ticked, how each is cropped,
+place overrides, descriptions, and which photo you were looking at - go in
 `sort4print-notes.ini` in the folder of photos. They belong to the pictures, so
 copying that folder elsewhere takes them along, and sorting a second folder does
 not disturb the first. Reopening a folder returns you to the photo you left off
 at; if that file has since gone, you land near where it was.
 
 Only choices actually made are recorded. Opening a photo gives it the default
-centred window, and that is not written down — it is recomputed identically next
-time — so the file's size follows the work done rather than the number of photos
+centred window, and that is not written down - it is recomputed identically next
+time - so the file's size follows the work done rather than the number of photos
 in the folder. A few hundred decisions is tens of kilobytes whether the folder
 holds two hundred pictures or eleven thousand.
 
@@ -155,7 +156,7 @@ The notes are never overwritten in place: a new copy is written alongside,
 flushed to disk, and moved into position, keeping the previous one as
 `sort4print-notes.ini.bak`. Each file ends with an `# end` marker.
 
-Which copy is read follows one rule — *never discard what you cannot read*:
+Which copy is read follows one rule - *never discard what you cannot read*:
 
 - The live file finished being written → it wins, even if the backup holds more.
   Deliberately unpicking everything has to be believed.
@@ -224,12 +225,31 @@ The default is `{MMM} '{yy}` → `Oct '25`.
 ### The caption font
 
 The brief asked for "Colibri Black". There is no such font: the Microsoft face
-is spelled **Calibri**, and it ships Light, Regular and Bold — there is no Black
+is spelled **Calibri**, and it ships Light, Regular and Bold - there is no Black
 weight to select. The default is therefore Calibri Bold, its heaviest genuine
 cut, loaded from the system font folder. The panel lists every installed font
 with a filter box and a style list, and previews the result live with the same
 renderer that writes the file. Picking a font that genuinely has a Black weight
 (Arial Black, Archivo Black, …) gets you one.
+
+## How it looks
+
+Windows 10's control style, which is worth naming precisely because it is not
+Windows 11's: square corners, a hairline border around anything clickable, a
+shallow gradient in the fill so controls read as raised objects, and one
+saturated accent for selection. Light chrome by default, since that is what a
+desktop application looks like; `[view] theme = dark` or the Speed tab switches
+it.
+
+The area a photograph is judged against stays dark either way. A light surround
+changes how you read the exposure of the picture sitting on it, and that is the
+one job this program has.
+
+Controls are coloured by what they do, so the routine ones and the destructive
+ones cannot be confused at a glance: blue opens something, green writes
+something out, amber takes a while, red discards. The interface font is the
+system's own - Segoe UI where it is installed - because matching the windows
+around it does more for looking native than any amount of border work.
 
 ## If it does not start
 
@@ -240,7 +260,7 @@ The log names the rendering backend in use.
 Two backends are compiled in and tried in turn: **glow**, which is OpenGL, then
 **wgpu**, which is Direct3D 12 on Windows. Neither works everywhere, and an
 Optimus laptop is the awkward case where the two halves of the same machine
-disagree — OpenGL cannot get a context on the Intel side, and wgpu's Direct3D
+disagree - OpenGL cannot get a context on the Intel side, and wgpu's Direct3D
 path fails on the NVIDIA side with "Invalid surface".
 
 OpenGL is tried first because of *how* it fails rather than how often: it
@@ -263,7 +283,7 @@ the exe's size mostly buys.
 ## Layout
 
 ```
-core/    all the logic — crop maths, EXIF, geocoding, fonts, caption
+core/    all the logic - crop maths, EXIF, geocoding, fonts, caption
          rendering, export. Builds and tests natively on Linux with no
          windowing system.
 app/     the egui interface and the background loaders.
@@ -277,14 +297,14 @@ that cross-compiles the exe, without a display.
 
 There is no font route to this, which is worth saying because it is the obvious
 first idea. The Unicode way to write a flag is a pair of regional-indicator
-letters, and Windows deliberately renders those as two boxed letters — Segoe UI
+letters, and Windows deliberately renders those as two boxed letters - Segoe UI
 Emoji ships no flag glyphs at all. A colour emoji font could be carried instead,
 but the caption renderer rasterises glyph *outlines*, and a colour font stores
 its flags as embedded bitmaps or layered paint tables, neither of which an
 outline rasteriser can see.
 
 So they are drawings. 251 public-domain SVGs, gzipped into a 1.2 MB blob baked
-into the exe — nothing to install and nothing to download. They stay as drawings
+into the exe - nothing to install and nothing to download. They stay as drawings
 rather than pictures of a chosen size because a print can be any size at any
 density: each flag is rendered at exactly the height the caption needs, so it is
 never soft on a big print. Compressed, the whole set costs less than one
