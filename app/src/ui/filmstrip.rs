@@ -44,10 +44,9 @@ pub fn show(app: &mut Sort4Print, ui: &mut egui::Ui) {
                 scroll = scroll.vertical_scroll_offset(centred.clamp(0.0, furthest));
             }
 
+            // Set before `show_rows`, which adds it to the row pitch it scrolls by.
+            ui.spacing_mut().item_spacing.y = 0.0;
             scroll.show_rows(ui, ROW_HEIGHT, total, |ui, range| {
-                // Any spacing between rows would be height `show_rows` has not
-                // accounted for, which is what put gaps between them.
-                ui.spacing_mut().item_spacing.y = 0.0;
                 for index in range {
                     row(app, ui, index);
                 }
@@ -239,7 +238,8 @@ fn row(app: &mut Sort4Print, ui: &mut egui::Ui, index: usize) {
         egui::vec2(18.0, 18.0),
     );
     let mut ticked = selected;
-    if ui.put(check, egui::Checkbox::new(&mut ticked, "")).changed() {
+    // `place`, not `put`: `put` moves the cursor back up and the next row overlaps.
+    if ui.place(check, egui::Checkbox::new(&mut ticked, "")).changed() {
         app.entries[index].selected = ticked;
         // Without this the tick is lost on the next restart: the notes file
         // only writes what it has been told changed.
