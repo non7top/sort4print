@@ -1,7 +1,7 @@
 //! Application state and the per-frame loop.
 //!
 //! The panels themselves live in `ui`; this module owns the data they act on
-//! and the rules that tie it together — which picture is current, what its crop
+//! and the rules that tie it together - which picture is current, what its crop
 //! is, what the caption says, and what has been exported.
 
 use std::collections::HashMap;
@@ -29,7 +29,7 @@ pub struct Entry {
     /// is not the name you want on the print.
     pub city_override: Option<String>,
     pub country_override: Option<String>,
-    /// What you call this particular spot — "Chinatown". Stays with the photo,
+    /// What you call this particular spot - "Chinatown". Stays with the photo,
     /// including across restarts via the folder's notes file.
     pub description: Option<String>,
     /// True once the crop has actually been moved. Merely opening a photo gives
@@ -230,6 +230,9 @@ pub struct Sort4Print {
     /// A run through the whole folder filling the cache, so browsing afterwards
     /// waits for nothing. Holds the next index to queue.
     pub scan_all: Option<ScanAll>,
+    /// The palette currently installed, so a change to the setting is noticed
+    /// and applied without restarting.
+    applied_theme: sort4print_core::config::Theme,
     /// Per-photo choices for the open folder, mirrored to a notes file there.
     notes: Sidecar,
     notes_dirty: bool,
@@ -255,7 +258,7 @@ impl Sort4Print {
                 // that could not be read look exactly like one that was never
                 // written, so say which it was.
                 crate::diagnostics::log(&format!(
-                    "could not read {}: {e:#} — starting from defaults",
+                    "could not read {}: {e:#} - starting from defaults",
                     config_path.display()
                 ));
                 Config::default()
@@ -272,8 +275,8 @@ impl Sort4Print {
                 .unwrap_or_else(|| "not remembered".into())
         ));
 
-        // Reading every installed font is the slowest thing at startup — a
-        // Windows font folder can be a couple of hundred megabytes — so the
+        // Reading every installed font is the slowest thing at startup - a
+        // Windows font folder can be a couple of hundred megabytes - so the
         // time it took is worth knowing if the window ever seems to hang.
         let started = std::time::Instant::now();
         let catalog = FontCatalog::scan();
@@ -301,6 +304,9 @@ impl Sort4Print {
             cc.egui_ctx.clone(),
         );
         let config_ratio_text = config.ratio.to_config_string();
+
+        crate::ui::theme::apply_system_font(&cc.egui_ctx, &catalog);
+        crate::ui::theme::apply(&cc.egui_ctx, config.theme);
 
         let mut app = Sort4Print {
             entries: Vec::new(),
@@ -332,6 +338,7 @@ impl Sort4Print {
             disk_cache,
             editor_long_px: 0,
             scan_all: None,
+            applied_theme: config.theme,
             config_path,
             config_dirty: false,
             config,
@@ -365,7 +372,7 @@ impl Sort4Print {
                         .map(|p| p.display().to_string())
                         .unwrap_or_else(|| "nothing (no notes yet)".into()),
                     if report.incomplete {
-                        " — no end marker, so written by an older version or cut short"
+                        " - no end marker, so written by an older version or cut short"
                     } else {
                         ""
                     }
@@ -436,7 +443,7 @@ impl Sort4Print {
                 self.config.source_dir = Some(dir.to_path_buf());
                 self.config_dirty = true;
                 self.status = format!(
-                    "{} — {} picture{}{}",
+                    "{} - {} picture{}{}",
                     dir.display(),
                     self.entries.len(),
                     if self.entries.len() == 1 { "" } else { "s" },
@@ -585,7 +592,7 @@ impl Sort4Print {
                 // out of sight after a few steps.
                 self.scroll_to_current = true;
                 // Where you got to is worth keeping, but only worth writing at
-                // the throttled rate — hence dirty rather than an immediate save.
+                // the throttled rate - hence dirty rather than an immediate save.
                 self.notes_dirty = true;
                 return;
             }
@@ -658,7 +665,7 @@ impl Sort4Print {
         // every worker busy.
         const IN_FLIGHT: usize = 24;
         // A re-run over an already-fully-cached library must not stall a
-        // frame just to confirm "yep, still cached" for every entry — cap how
+        // frame just to confirm "yep, still cached" for every entry - cap how
         // many of those cheap, network-free checks one pump does.
         const MAX_CHECKED: usize = 500;
 
@@ -701,7 +708,7 @@ impl Sort4Print {
             let freed = self.disk_cache.as_ref().map(|c| c.prune()).unwrap_or(0);
             self.status = match self.disk_cache.as_ref() {
                 Some(cache) => format!(
-                    "Read all {total} pictures — cache now {} MB{}",
+                    "Read all {total} pictures - cache now {} MB{}",
                     cache.total_bytes() / (1024 * 1024),
                     if freed > 0 {
                         format!(", {} MB dropped to stay in budget", freed / (1024 * 1024))
@@ -716,7 +723,7 @@ impl Sort4Print {
     }
 
     /// True when both sizes "Read all" would dispatch for this photo are
-    /// already on disk — a stat and two file-exists checks, never the
+    /// already on disk - a stat and two file-exists checks, never the
     /// original, so a re-run over an unchanged library costs no network at
     /// all instead of a round trip per file to reconfirm what is already
     /// cached.
@@ -1150,7 +1157,7 @@ impl Sort4Print {
         });
 
         // Alt turns the arrows into a nudge of the crop window rather than a
-        // step through the folder — the two gestures are close enough in intent
+        // step through the folder - the two gestures are close enough in intent
         // that sharing the keys reads naturally, and far enough apart that they
         // must not be confused.
         if keys.alt && (keys.left || keys.right || keys.up || keys.down) {
@@ -1230,6 +1237,11 @@ impl eframe::App for Sort4Print {
         });
 
         let ctx = ui.ctx().clone();
+
+        if self.applied_theme != self.config.theme {
+            crate::ui::theme::apply(&ctx, self.config.theme);
+            self.applied_theme = self.config.theme;
+        }
 
         self.prefetch.poll();
         self.poll_export();
