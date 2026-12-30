@@ -229,7 +229,7 @@ pub fn apply(ctx: &egui::Context, theme: Theme) {
         Color32::from_rgb(246, 246, 246)
     };
     visuals.text_edit_bg_color = Some(palette.sunken);
-    visuals.override_text_color = Some(palette.text);
+    // No override_text_color: it would beat the white of a selected label on the accent.
     visuals.weak_text_color = Some(palette.text_weak);
     visuals.window_stroke = Stroke::new(1.0, palette.border);
     visuals.window_corner_radius = radius;
@@ -274,10 +274,16 @@ pub fn apply(ctx: &egui::Context, theme: Theme) {
     visuals.widgets.hovered.corner_radius = radius;
     visuals.widgets.hovered.expansion = 0.0;
 
-    visuals.widgets.active.bg_fill = ACCENT;
-    visuals.widgets.active.weak_bg_fill = shift(ACCENT, -0.10);
+    // egui draws `strong` text in the active fg colour, so this cannot be white.
+    let pressed_face = if palette.dark {
+        ACCENT_DARK
+    } else {
+        Color32::from_rgb(204, 228, 247)
+    };
+    visuals.widgets.active.bg_fill = pressed_face;
+    visuals.widgets.active.weak_bg_fill = pressed_face;
     visuals.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT_DARK);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, Color32::WHITE);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0, palette.text);
     visuals.widgets.active.corner_radius = radius;
     visuals.widgets.active.expansion = 0.0;
 
@@ -389,7 +395,8 @@ pub fn button_sized(
     let galley = ui.painter().layout_no_wrap(
         text.to_owned(),
         egui::TextStyle::Button.resolve(ui.style()),
-        Color32::WHITE,
+        // Only a placeholder takes the tone's text colour when painted below.
+        Color32::PLACEHOLDER,
     );
     let height = (galley.size().y + padding.y * 2.0).max(ui.spacing().interact_size.y);
     let size = egui::vec2(
